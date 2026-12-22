@@ -1,0 +1,48 @@
+name: Wordlists
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordlists-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: make build && make check && make test-hooks
+
+  rebuild:
+    if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: make build && make check && make test-hooks
+      - name: Commit changed lists and tables to the same branch
+        run: |
+          git add -- README.md ':(glob)wordlists/**/*.txt'
+          if git diff --cached --quiet; then
+            echo "Wordlists are current."
+            exit 0
+          fi
+          tip=$(git ls-remote --heads origin "$GITHUB_REF" | cut -f1)
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "The branch has moved. Skipping this update."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh wordlists and README table"
+          git push origin "HEAD:$GITHUB_REF"

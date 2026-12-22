@@ -1,0 +1,5 @@
+wordlists/**/*.txt text eol=lf
+wordlists/cyrillic/all.txt linguist-generated=true
+wordlists/cyrillic/validated.txt linguist-generated=true
+wordlists/transliterated/**/*.txt linguist-generated=true
+wordlists/shlyokavitsa/**/*.txt linguist-generated=true
